@@ -1266,17 +1266,6 @@
         }
       }
     },
-    "Calculating..." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מחשבים..."
-          }
-        }
-      }
-    },
     "Calendar Based" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2982,17 +2971,6 @@
         }
       }
     },
-    "Netz/Sunrise has passed. Count will automatically restart at sunset. Swipe down to countdown again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הנץ/זריחה עברו. הספירה תתחיל מחדש בשקיעה. גרור למטה כדי להתחיל לספור שוב."
-          }
-        }
-      }
-    },
     "New Haskama!" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3263,16 +3241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "פתח קישור לספריה עבור: "
-          }
-        }
-      }
-    },
-    "Or" : {
-      "localizations" : {
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "או"
           }
         }
       }
