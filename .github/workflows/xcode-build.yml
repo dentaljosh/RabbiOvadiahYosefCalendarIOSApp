@@ -1,0 +1,50 @@
+# Compile check for PRs built on Linux without Xcode (fork-only CI branch; not part of any PR).
+name: Xcode build
+on:
+  push:
+    branches: ['ci/**']
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  xcode:
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: "Rabbi Ovadiah Yosef Calendar"
+            destination: "generic/platform=iOS Simulator"
+          - scheme: "Rabbi Ovadiah Yosef Calendar WidgetExtension"
+            destination: "generic/platform=iOS Simulator"
+          - scheme: "Rabbi Ovadiah Yosef Calendar watchOS Watch App"
+            destination: "generic/platform=watchOS Simulator"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build ${{ matrix.scheme }}
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project "Rabbi Ovadiah Yosef Calendar.xcodeproj" \
+            -scheme "${{ matrix.scheme }}" \
+            -destination "${{ matrix.destination }}" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|actor|availab)|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Errors
+        if: failure()
+        run: grep -E "error:" build.log | sort -u | head -100
+  package-tests:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test (ROYZmanimKit, release)
+        if: hashFiles('Packages/ROYZmanimKit/Package.swift') != ''
+        working-directory: Packages/ROYZmanimKit
+        run: swift test -c release -Xswiftc -enable-testing 2>&1 | tail -40
