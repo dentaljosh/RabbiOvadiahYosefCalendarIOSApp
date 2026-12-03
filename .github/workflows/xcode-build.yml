@@ -1,4 +1,5 @@
 # Compile check for PRs built on Linux without Xcode (fork-only CI branch; not part of any PR).
+# One job, so it needs only one macOS runner.
 name: Xcode build
 on:
   push:
@@ -8,43 +9,29 @@ concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  xcode:
+  build:
     runs-on: macos-15
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - scheme: "Rabbi Ovadiah Yosef Calendar"
-            destination: "generic/platform=iOS Simulator"
-          - scheme: "Rabbi Ovadiah Yosef Calendar WidgetExtension"
-            destination: "generic/platform=iOS Simulator"
-          - scheme: "Rabbi Ovadiah Yosef Calendar watchOS Watch App"
-            destination: "generic/platform=watchOS Simulator"
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Xcode version
-        run: xcodebuild -version
-      - name: Build ${{ matrix.scheme }}
+      - run: xcodebuild -version
+      - name: Build app, widget and watch
         run: |
-          set -o pipefail
-          xcodebuild build \
-            -project "Rabbi Ovadiah Yosef Calendar.xcodeproj" \
-            -scheme "${{ matrix.scheme }}" \
-            -destination "${{ matrix.destination }}" \
-            -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|actor|availab)|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
-      - name: Errors
-        if: failure()
-        run: grep -E "error:" build.log | sort -u | head -100
-  package-tests:
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: swift test (ROYZmanimKit, release)
-        if: hashFiles('Packages/ROYZmanimKit/Package.swift') != ''
+          status=0
+          build() {
+            echo "::group::$1"
+            xcodebuild build -project "Rabbi Ovadiah Yosef Calendar.xcodeproj" -scheme "$1" -destination "$2" \
+              -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+              > "log-$3.txt" 2>&1
+            grep -q "BUILD SUCCEEDED" "log-$3.txt" && echo "$1: BUILD SUCCEEDED" || { echo "$1: BUILD FAILED"; status=1; }
+            echo "::endgroup::"
+            grep -E "error:" "log-$3.txt" | sort -u | head -80
+          }
+          build "Rabbi Ovadiah Yosef Calendar" "generic/platform=iOS Simulator" app
+          build "Rabbi Ovadiah Yosef Calendar WidgetExtension" "generic/platform=iOS Simulator" widget
+          build "Rabbi Ovadiah Yosef Calendar watchOS Watch App" "generic/platform=watchOS Simulator" watch
+          exit $status
+      - name: Package tests (ROYZmanimKit, release)
+        if: always() && hashFiles('Packages/ROYZmanimKit/Package.swift') != ''
         working-directory: Packages/ROYZmanimKit
-        run: swift test -c release -Xswiftc -enable-testing 2>&1 | tail -40
+        run: swift test -c release -Xswiftc -enable-testing 2>&1 | grep -E "error|failed|Executed [0-9]+ tests" | tail -20
